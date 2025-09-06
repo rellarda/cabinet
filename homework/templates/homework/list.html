@@ -1,0 +1,68 @@
+{% extends "main.html" %}
+{% block title %}List{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    {% load homework_tags %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">{% if user.is_tutor %}База домашних работ{% else %} Практика{% endif %}</h1>
+            <div class="d-flex flex-items-center">
+                <form class="d-flex mr-2" action="" method="get">
+                    <input type="search" 
+                           name="search" 
+                           class="form-control input-sm" 
+                           placeholder="Поиск..."
+                           value="{{ search_query }}"
+                           aria-label="Поиск">
+                </form>
+                {% if user.is_tutor %}
+                    <a href="{% url 'homework_create' %}"
+                       class="btn btn-primary"
+                       type="button">Создать</a>
+                {% endif %}
+            </div>
+        </div>
+        <hr>
+        <ol class="list-style-none h2 text-light p-3">
+            {% for homework in homeworks %}
+                <li class="">
+                    <div class="d-flex flex-justify-between flex-items-center">
+                        {% if user.is_student %}
+                            {% with result=results_dict|get_item:homework.id %}
+                                <div class="d-flex flex-items-center">
+                                    {% if result %}
+                                        <span class="mr-2 color-fg-success">✓</span>
+                                    {% else %}
+                                        <span class="mr-2 color-fg-danger">✗</span>
+                                    {% endif %}
+                                    <a href="{% if result %}{% url 'homework_result' homework.id %}{% else %}{% url 'homework_detail' homework.id %}{% endif %}" 
+                                       class="color-fg-default">{{ homework.title }}</a>
+                                </div>
+                                <div class="d-flex flex-items-center">
+                                    {% if result %}
+                                        <span class="f4 color-fg-muted mr-3">{{ result.solved }}/{{ result.total }}</span>
+                                    {% endif %}
+                                    <span class="text-small color-fg-muted">{{ homework.created_at|date:"d.m.Y" }}</span>
+                                </div>
+                            {% endwith %}
+                        {% else %}
+                            <div class="d-flex flex-items-center">
+                                <a href="{% url 'homework_detail' homework.id %}" class="color-fg-default">{{ homework.title }}</a>
+                            </div>
+                            <div class="d-flex flex-items-center">
+                                <span class="text-small color-fg-muted">{{ homework.created_at|date:"d.m.Y" }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </li>
+            {% empty %}
+                {% if user.is_tutor %}
+                    <p class="p-3 m-3 h2 text-center text-light">чтобы здесь появились домашние работы, нажмите кнопку "создать"</p>
+                {% endif %}
+                {% if user.is_student %}
+                    <p class="p-3 m-3 h2 text-center text-light">если домашних работ нет, значит преподаватель их не добавил</p>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </div>
+{% endblock %}

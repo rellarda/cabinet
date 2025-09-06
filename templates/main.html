@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html data-color-mode="light" data-light-theme="light">
+    <head>
+        <title>
+            {% block title %}{% endblock %}
+        </title>
+        {% load static %}
+        <meta charset="UTF-8">
+        <!-- <meta name="theme-color" content="#FF0000"> -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="{% static 'css/primer.css' %}">
+        <link rel="stylesheet"
+              href="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/iconfont/tabler-icons.min.css">
+        {% block head %}{% endblock %}
+        <style>
+        .wrapper {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-container {
+            flex-grow: 1;
+            display: flex;
+        }
+        </style>
+    </head>
+    <body>
+        <div class="wrapper">
+            {% include 'header.html' %}
+            <div class="main-container">
+                {% include 'navbar.html' %}
+                <main class="col-9 p-4 color-bg-default">
+                    {% block content %}{% endblock %}
+                </main>
+            </div>
+            <!-- { include 'footer.html' %} -->
+        </div>
+        {% block scripts %}{% endblock %}
+    </body>
+</html>

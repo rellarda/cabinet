@@ -1,0 +1,60 @@
+{% extends "main.html" %}
+{% block title %}Результаты учеников - {{ homework.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Результаты учеников: {{ homework.title }}</h1>
+            <div class="d-flex">
+                <a href="{% url 'homework_detail' homework.id %}" class="btn" type="button">К заданию</a>
+            </div>
+        </div>
+        
+        <!-- Общая статистика -->
+        <div class="border rounded-2 p-3 mt-3">
+            <div class="d-flex flex-justify-between">
+                <div class="text-bold f2">
+                    Средний результат: {{ stats.avg_score|floatformat:1 }}%
+                </div>
+                <div class="text-bold f2">
+                    Выполнили полностью: {{ stats.completed }}/{{ stats.total_students }}
+                </div>
+            </div>
+        </div>
+
+        <hr>
+        
+        <!-- Список результатов учеников -->
+        <div class="f2">
+            {% for result in results %}
+                <div class="border rounded-2 p-3 my-3">
+                    <div class="d-flex flex-justify-between flex-items-center">
+                        <div class="d-flex flex-items-center">
+                            <span class="mr-3 text-bold">{{ result.student.username }}</span>
+                            {% if result.completed_at %}
+                                <span class="color-fg-success">✓ Выполнено полностью</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-items-center">
+                            <div class="mr-3">
+                                Решено: {{ result.solved_problems }}/{{ result.total_problems }}
+                            </div>
+                            <div class="text-bold {% if result.score >= 70 %}color-fg-success{% elif result.score >= 40 %}color-fg-warning{% else %}color-fg-danger{% endif %}">
+                                {{ result.score|floatformat:1 }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-2 d-flex flex-justify-between text-small color-fg-muted">
+                        <div>Начато: {{ result.started_at|date:"d.m.Y H:i" }}</div>
+                        {% if result.completed_at %}
+                            <div>Завершено: {{ result.completed_at|date:"d.m.Y H:i" }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-center color-fg-muted mt-4">Пока никто не приступил к выполнению домашней работы</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %} 

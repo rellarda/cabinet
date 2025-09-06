@@ -1,0 +1,148 @@
+{% extends "main.html" %}
+{% block title %}{% if viewing_other_student %}Прогресс {{ student.username }}{% else %}Прогресс{% endif %}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">{% if viewing_other_student %}Прогресс {{ student.username }} в курсе {{ course.title }}{% else %}Прогресс{% endif %}</h1>
+            <div class="d-flex">
+                {% if viewing_other_student %}
+                    <a href="{% url 'students_list' course.id %}" class="btn" type="button">К списку учеников</a>
+                {% endif %}
+            </div>
+        </div>
+        <hr>
+        
+        {% if not has_course %}
+            <div class="blankslate">
+                <h3 class="blankslate-heading">{% if viewing_other_student %}Нет данных{% else %}Курс не выбран{% endif %}</h3>
+                <p>{% if viewing_other_student %}У студента пока нет результатов в этом курсе{% else %}Выберите курс в верхнем меню, чтобы увидеть статистику{% endif %}</p>
+            </div>
+        {% else %}
+            <div class="d-flex mx-5 flex-column flex-items-center">
+                <!-- График успешности -->
+                <div class="mb-4" style="width: 100%;">
+                    <h2 class="h2 mb-3 text-left">Успешность по типам задач</h2>
+                    <div style="height: 500px;">
+                        <canvas id="successChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- График количества задач -->
+                <div class="mb-4" style="width: 100%;">
+                    <h2 class="h2 mb-3 text-left">Количество решенных задач</h2>
+                    <div style="height: 500px;">
+                        <canvas id="problemsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <!-- Подключаем Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    {% if has_course %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chartData = JSON.parse('{{ chart_data|escapejs }}');
+            
+            // Общие настройки для всех графиков
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: true,
+                animation: false,  // Отключаем анимацию
+                transitions: {
+                    active: {
+                        animation: {
+                            duration: 0  // Отключаем анимацию при взаимодействии
+                        }
+                    }
+                }
+            };
+            
+            // График успешности
+            const successCtx = document.getElementById('successChart');
+            if (successCtx) {
+                new Chart(successCtx, {
+                    type: 'line',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [{
+                            label: 'Успешность (%)',
+                            data: chartData.success_rates,
+                            borderColor: 'rgb(40, 167, 69)',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.1,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        ...commonOptions,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                title: {
+                                    display: true,
+                                    text: 'Процент успешности'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Тип задачи'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // График количества задач
+            const problemsCtx = document.getElementById('problemsChart');
+            if (problemsCtx) {
+                new Chart(problemsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [{
+                            label: 'Решено задач',
+                            data: chartData.solved_problems,
+                            backgroundColor: 'rgba(40, 167, 69, 0.5)',
+                            borderColor: 'rgb(40, 167, 69)',
+                            borderWidth: 1
+                        }, {
+                            label: 'Всего задач',
+                            data: chartData.total_problems,
+                            backgroundColor: 'rgba(201, 203, 207, 0.5)',
+                            borderColor: 'rgb(201, 203, 207)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        ...commonOptions,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Количество задач'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Тип задачи'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "main.html" %}
+{% block title %}{{ homework.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-end">
+            <h1 class="h1">{{ homework.title }}</h1>
+            {% if user.is_tutor %}
+                <div class="d-flex">
+                    <div class="mx-1">
+                        <a href="{% url 'homework_edit' homework.id %}"
+                           class="btn btn-primary"
+                           type="button">Изменить</a>
+                        <a href="{% url 'homework_delete' homework.id %}"
+                           class="btn"
+                           type="button">Удалить</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <hr>
+        <div class="">
+            <div class="f2 text-center text-light py-4">{{ homework.description|markdownify }}</div>
+            <hr>
+            <!-- Форма для ответов (только для студентов) -->
+            {% if user.is_student %}
+                <form method="post" action="{% url 'submit_homework_answers' homework.id %}" id="homework-form">
+                    {% csrf_token %}
+            {% endif %}
+            
+            {% for problem in problems %}
+                <div class="my-3">
+                    <div class="p-3">
+                        <div class="d-flex flex-items-center">
+                            <div class="d-flex flex-items-center">
+                                <a href="{% url 'problem_detail' problem.id %}" 
+                                   class="h3 color-fg-default">{{ problem.type }}.{{ problem.id }}</a>
+                            </div>
+                        </div>
+                        <div class="f3 text-light mt-2">{{ problem.content|markdownify }}</div>
+                    </div>
+                    
+                    <!-- Поле для ответа -->
+                    <div class="d-flex flex-justify-between flex-items-center mx-3">
+                        {% if user.is_tutor %}
+                            {% if problem.answer %}
+                                <div class="f4 text-bold">Ответ: {{ problem.answer }}</div>
+                            {% endif %}
+                        {% elif user.is_student %}
+                            <div class="d-flex flex-column" style="width: 300px;">
+                                <input type="text" 
+                                       name="answer_{{ problem.id }}" 
+                                       class="form-control answer-input" 
+                                       placeholder="Введите ваш ответ"
+                                       oninput="checkAnswers()">
+                            </div>
+                        {% endif %}
+                        
+                        {% if problem.attachment %}
+                            <div class="ml-3">
+                                <a href="{{ problem.attachment.url }}" 
+                                   target="_blank"
+                                   class="h1 no-underline">
+                                    <span class="ti ti-file no-underline color-fg-default"></span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <hr style="width: 450px; margin: 0 auto;">
+                </div>
+            {% empty %}
+                <hr>
+                {% if user.is_tutor %}
+                    <p class="p-3 m-3 h2 text-center text-light">чтобы здесь появились задачи, нажмите кнопку "создать"</p>
+                {% endif %}
+                {% if user.is_student %}
+                    <p class="p-2 h2 text-center text-light">если задач нет, значит преподаватель их не добавил</p>
+                {% endif %}
+            {% endfor %}
+            
+            {% if user.is_student and problems %}
+                <div class="text-center mt-4">
+                    <button type="submit" 
+                            class="btn btn-primary btn-lg" 
+                            id="submit-button" 
+                            disabled>Отправить все ответы</button>
+                </div>
+                </form>
+                
+                <script>
+                function checkAnswers() {
+                    const inputs = document.querySelectorAll('.answer-input');
+                    const submitButton = document.getElementById('submit-button');
+                    
+                    // Проверяем, что все поля заполнены
+                    let allFilled = true;
+                    inputs.forEach(input => {
+                        if (!input.value.trim()) {
+                            allFilled = false;
+                        }
+                    });
+                    
+                    // Активируем/деактивируем кнопку
+                    submitButton.disabled = !allFilled;
+                }
+
+                // Проверяем при загрузке страницы
+                document.addEventListener('DOMContentLoaded', checkAnswers);
+                </script>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

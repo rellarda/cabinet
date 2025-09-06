@@ -1,0 +1,88 @@
+{% if user.is_authenticated %}
+{% if user.is_tutor %}
+<nav class="col-3 border-right p-5 ">
+    <ul class="list-style-none text-light h2">
+        <li>
+            <!-- <span class="ti ti-school"></span> -->
+            <a href="{% url 'course_list' %}" class="color-fg-default">курсы</a>
+        </li>
+        <hr>
+        <li>
+            <!-- <span class="ti ti-book"></span> -->
+            <a href="{% url 'homework_list' %}" class="color-fg-default">база домашних работ</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-book"></span> -->
+            <a href="{% url 'article_list' %}" class="color-fg-default">база знаний</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-pencil"></span> -->
+            <a href="{% url 'problem_list' %}" class="color-fg-default">база задач</a>
+        </li>
+        <hr>
+        <li>
+            <!-- <span class="ti ti-settings"></span> -->
+            <a href="{% url 'user_settings' %}" class="color-fg-default">настройки</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-logout"></span> -->
+            <a href="{% url 'user_logout' %}" class="color-fg-default">выход</a>
+        </li>
+    </ul>
+</nav>
+{% else %}
+<nav class="col-3 border-right p-5">
+    <ul class="list-style-none text-light h2">
+        <li>
+            <!-- <span class="ti ti-calendar"></span> -->
+            {% if current_course %}
+            <a href="{% url 'study_plan_detail' current_course.id %}" class="color-fg-default">учебный план</a>
+            {% else %}
+            <span class="color-fg-muted">учебный план</span>
+            {% endif %}
+        </li>
+        <li>
+            <!-- <span class="ti ti-book"></span> -->
+            <a href="{% url 'article_list' %}" class="color-fg-default">материалы</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-pencil"></span> -->
+            <a href="{% url 'homework_list' %}" class="color-fg-default">практика</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-chart-dots-2"></span> -->
+            <a href="{% url 'stat' %}" class="color-fg-default">прогресс</a>
+        </li>
+        <hr>
+        <li>
+            <!-- <span class="ti ti-settings"></span> -->
+            <a href="{% url 'user_settings' %}" class="color-fg-default">настройки</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-logout"></span> -->
+            <a href="{% url 'user_logout' %}" class="color-fg-default">выход</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+
+<nav class="col-3 border-right p-5">
+    <ul class="list-style-none text-light h2">
+        <li>
+            <!-- <span class="ti ti-rainbow"></span> -->
+            <a href="{% url 'home' %}" class="color-fg-default">главная</a>
+        </li>
+        <hr>
+        <li>
+            <!-- <span class="ti ti-user-plus"></span> -->
+            <a href="{% url 'user_register' %}" class="color-fg-default">регистрация</a>
+        </li>
+        <li>
+            <!-- <span class="ti ti-login"></span> -->
+            <a href="{% url 'user_login' %}" class="color-fg-default">вход</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}

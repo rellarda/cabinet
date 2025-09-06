@@ -1,0 +1,43 @@
+
+{% extends "main.html" %}
+{% block title %}List{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Ученики курса</h1>
+            {% if user.is_tutor %}
+            <div class="d-flex">
+                <div class="mx-1">
+                    <a href="{% url 'invite_student' course.id %}"
+                       class="btn btn-primary"
+                       type="button">Пригласить</a>
+                </div>
+            </div>
+        {% endif %}
+        </div>
+    <hr>
+        <ol class="h2 text-light p-3">
+            {% for student in students %}
+                <li class="d-flex flex-justify-between flex-items-center">
+                    <div class="">
+                        <a href="{% url 'student_profile' course.id student.id %}" 
+                    class="color-fg-default">{{student.username}}</a>
+                    </div>
+                    <div class="">
+                        <a href="{% url 'student_stats' student.id course.id %}" 
+                           class="btn btn-octicon" 
+                           type="button"
+                           aria-label="Статистика">
+                            <span class="ti ti-chart-line"></span>
+                        </a>
+                    </div>
+                </li>
+            {% empty %}
+        {% if user.is_tutor %}
+                <p class="p-3 m-3 h2 text-center text-light">чтобы здесь появились ученики, нажмите кнопку "пригласить"</p>
+        {% endif %}
+            {% endfor %}
+        </ol>
+    </div>
+{% endblock %}

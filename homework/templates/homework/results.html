@@ -1,0 +1,91 @@
+{% extends "main.html" %}
+{% block title %}Результаты - {{ homework.title }}{% endblock %}
+{% block content %}
+    <div class="container-lg p-responsive py-6">
+        <div class="d-flex flex-justify-between flex-items-center mb-4">
+            <h1 class="h1">{{ homework.title }}</h1>
+        </div>
+
+        <!-- Общая статистика -->
+        <div class="border rounded-2 p-4 mb-4">
+            <h2 class="h3 mb-3">Общая статистика</h2>
+            <div class="d-flex flex-justify-between">
+                <div class="text-center px-3">
+                    <div class="h2">{{ total_students }}</div>
+                    <div class="color-fg-muted">Всего студентов</div>
+                </div>
+                <div class="text-center px-3">
+                    <div class="h2">{{ completed_count }}</div>
+                    <div class="color-fg-muted">Завершили</div>
+                </div>
+                <div class="text-center px-3">
+                    <div class="h2">{{ avg_score|floatformat:1 }}%</div>
+                    <div class="color-fg-muted">Средний балл</div>
+                </div>
+                <div class="text-center px-3">
+                    <div class="h2">{{ avg_attempts|floatformat:1 }}</div>
+                    <div class="color-fg-muted">Среднее число попыток</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Результаты студентов -->
+        <div class="border rounded-2">
+            <div class="p-3 border-bottom">
+                <h2 class="h3 mb-0">Результаты студентов</h2>
+            </div>
+            {% for result in results %}
+                <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div class="d-flex flex-justify-between flex-items-start">
+                        <div class="flex-auto">
+                            <div class="d-flex flex-items-center mb-1">
+                                <span class="h4 mr-2">{{ result.student.username }}</span>
+                                {% with latest=result.get_latest_attempt %}
+                                    {% if latest %}
+                                        <span class="Label {% if latest.score >= 70 %}Label--success{% elif latest.score >= 40 %}Label--warning{% else %}Label--danger{% endif %}">
+                                            {{ latest.score|floatformat:1 }}%
+                                        </span>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                            <div class="color-fg-muted d-flex flex-items-center">
+                                <span class="mr-3">
+                                    <span class="ti ti-repeat mr-1"></span>
+                                    {{ result.attempts.count }} попыток
+                                </span>
+                                {% if result.completed_at %}
+                                    <span>
+                                        <span class="ti ti-clock mr-1"></span>
+                                        {{ result.get_completion_time }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-items-center">
+                            {% with latest=result.get_latest_attempt %}
+                                {% if latest %}
+                                    <div class="mr-3">
+                                        <div class="d-flex flex-items-center">
+                                            <span class="mr-1">Последняя попытка:</span>
+                                            <span class="Label mr-2">{{ latest.solved_problems }}/{{ result.total_problems }}</span>
+                                            <span class="color-fg-muted">{{ latest.submitted_at|date:"d.m.Y H:i" }}</span>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                            <a href="{% url 'attempt_detail' homework.id result.get_latest_attempt.id %}" 
+                               class="btn btn-sm btn-outline">
+                                Просмотреть
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="p-3 text-center color-fg-muted">
+                    <span class="ti ti-users-off d-block mb-1"></span>
+                    Пока нет результатов
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %} 

@@ -1,0 +1,30 @@
+{% extends "main.html" %}
+{% block title %}List{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Курсы</h1>
+            <div class="d-flex flex-items-center">
+                <a href="{% url 'course_create' %}"
+                   class="btn btn-primary"
+                   type="button">Создать</a>
+            </div>
+        </div>
+        <hr>
+        <ol class="list-style-none h2 text-light p-3">
+            {% for course in courses %}
+                <li class="mb-4">
+                    <div class="d-flex flex-justify-between flex-items-center">
+                        <div class="d-flex flex-column">
+                            <a href="{% url 'course_detail' course.id %}" class="color-fg-default">{{ course.title }}</a>
+                            <p class="text-small color-fg-muted mt-1 mb-0">{{course.description}}</p>
+                        </div>
+                    </div>
+                </li>
+            {% empty %}
+                <p class="p-3 m-3 h2 text-center text-light">чтобы здесь появились курсы, нажмите кнопку "создать"</p>
+            {% endfor %}
+        </ol>
+    </div>
+{% endblock %}

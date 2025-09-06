@@ -1,0 +1,29 @@
+{% extends "main.html" %}
+{% block title %}Профиль студента - {{ student.username }}{% endblock %}
+{% block content %}
+    <div class="dashboard m-5">
+        <!-- Информация о студенте -->
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="">Информация о студенте</h1>
+            <a href="{% url 'remove_student' course.id student.id %}"
+               class="btn btn-danger">Удалить с курса</a>
+        </div>
+        <hr>
+        <div class="">
+            <div class="d-flex flex-column f2">
+                <div class="mb-2">
+                    <span class="text-bold">Имя пользователя:</span> {{ student.username }}
+                </div>
+                <div class="mb-2">
+                    <span class="text-bold">Email:</span> {{ student.email }}
+                </div>
+                <div class="mb-2">
+                    <span class="text-bold">Имя:</span> {{ student.first_name|default:"Не указано" }}
+                </div>
+                <div class="mb-2">
+                    <span class="text-bold">Фамилия:</span> {{ student.last_name|default:"Не указано" }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,369 @@
+{% extends "main.html" %}
+{% block title %}Редактирование домашки{% endblock %}
+{% block head %}
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/lib/codemirror-github-light-theme.min.css"
+          rel="stylesheet">
+    <style>
+        #code-editor + .CodeMirror {
+            min-height: 200px;
+            height: 300px;
+            width: 100%;
+            border-radius: 10px;
+        }
+        .problem-card {
+            transition: all 0.3s ease;
+        }
+        .problem-card.moving {
+            opacity: 0.5;
+        }
+        .type-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .type-filter {
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: var(--color-bg-subtle);
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--color-fg-muted);
+            transition: all 0.2s ease;
+        }
+        .type-filter:hover {
+            background: var(--color-bg-tertiary);
+        }
+        .type-filter.active {
+            background: var(--color-accent-emphasis);
+            color: var(--color-fg-on-emphasis);
+        }
+    </style>
+{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <form method="POST">
+        {% csrf_token %}
+        <div class="m-5 color-bg-default">
+            <div class="d-flex flex-items-center flex-justify-between">
+                <h1>Редактирование домашней работы</h1>
+                <div>
+                    <button class="btn btn-primary mx-1" type="submit">Сохранить</button>
+                </div>
+            </div>
+            <hr>
+            <div class="text-bold f3 mb-3">
+                <p>Название:</p>
+                <div>{{ form.title }}</div>
+            </div>
+            <div class="f3 mb-3">
+                <p class="text-bold">Описание:</p>
+                <div class="mb-3 border rounded-2">{{ form.description }}</div>
+            </div>
+
+            <!-- Выбранные задачи -->
+            <div class="mb-6">
+                <h2 class="h2 mb-3">Выбранные задачи 
+                    <span class="Counter" id="selectedCount">{{ selected_problems|length }}</span>
+                </h2>
+                <div class="border color-border-muted rounded-2" id="selectedProblems">
+                    {% for problem in selected_problems %}
+                        <div class="p-3 problem-card {% if not forloop.last %}border-bottom{% endif %}" 
+                             data-problem-id="{{ problem.id }}"
+                             data-problem-type="{{ problem.type }}">
+                            <div class="d-flex flex-justify-between flex-items-start">
+                                <div class="flex-auto">
+                                    <div class="d-flex flex-items-center">
+                                        <a href="{% url 'article_detail' problem.id %}"
+                                           class="Link--primary h3 mb-1">
+                                            {{ problem.type }}.{{ problem.id }}
+                                        </a>
+                                    </div>
+                                    <p class="f2 text-light">{{ problem.content|markdownify }}</p>
+                                </div>
+                                <div class="ml-3">
+                                    <button type="button" 
+                                            class="btn btn-octicon btn-octicon-danger remove-problem"
+                                            data-problem-id="{{ problem.id }}">
+                                        <span class="ti ti-x"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="p-3 text-center color-fg-muted">
+                            Задачи пока не добавлены
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Доступные задачи -->
+            <div>
+                <div class="d-flex flex-items-center flex-justify-between mb-3">
+                    <h2 class="h2 mb-0">Доступные задачи 
+                        <span class="Counter" id="availableCount">{{ available_problems|length }}</span>
+                    </h2>
+                </div>
+                
+                <!-- Фильтры задач -->
+                <div class="mb-3">
+                    <!-- Фильтры по типам -->
+                    <div class="type-filters">
+                        <div class="type-filter active" data-filter="all">Все</div>
+                        {% for type in problem_types %}
+                        <div class="type-filter" data-filter="{{ type }}">{{ type }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Поиск задач -->
+                <div class="mb-3">
+                    <input type="text" 
+                           class="form-control input-lg width-full"
+                           id="searchProblems" 
+                           placeholder="Поиск задач..."
+                           autocomplete="off">
+                </div>
+
+                <div class="border color-border-muted rounded-2" id="availableProblems">
+                    {% for problem in available_problems %}
+                        <div class="p-3 problem-card {% if not forloop.last %}border-bottom{% endif %}" 
+                             data-problem-id="{{ problem.id }}"
+                             data-problem-type="{{ problem.type }}">
+                            <div class="d-flex flex-justify-between flex-items-start">
+                                <div class="flex-auto">
+                                    <div class="d-flex flex-items-center">
+                                        <a href="{% url 'article_detail' problem.id %}"
+                                           class="Link--primary h3 mb-1">
+                                            {{ problem.type }}.{{ problem.id }}
+                                        </a>
+                                    </div>
+                                    <p class="f2 text-light">{{ problem.content|markdownify }}</p>
+                                </div>
+                                <div class="ml-3">
+                                    <button type="button" 
+                                            class="btn btn-octicon add-problem"
+                                            data-problem-id="{{ problem.id }}">
+                                        <span class="ti ti-plus"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="p-3 text-center color-fg-muted">
+                            Нет доступных задач для добавления
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}
+{% block scripts %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/markdown/markdown.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/index.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const editor = CodeMirror.fromTextArea(
+                document.getElementById('code-editor'),
+                {
+                    lineNumbers: true,
+                    mode: 'markdown',
+                    theme: 'github-light',
+                    indentUnit: 4,
+                    autofocus: true,
+                    lineWrapping: true,
+                }
+            );
+
+            // Обработка кликов по фильтрам
+            document.querySelectorAll('.type-filter').forEach(filter => {
+                filter.addEventListener('click', function() {
+                    // Убираем активный класс у всех фильтров
+                    document.querySelectorAll('.type-filter').forEach(f => {
+                        f.classList.remove('active');
+                    });
+                    
+                    // Добавляем активный класс текущему фильтру
+                    this.classList.add('active');
+                    
+                    const selectedType = this.dataset.filter;
+                    const problems = document.querySelectorAll('#availableProblems .problem-card');
+                    
+                    problems.forEach(problem => {
+                        if (selectedType === 'all' || problem.dataset.problemType === selectedType) {
+                            problem.style.display = '';
+                        } else {
+                            problem.style.display = 'none';
+                        }
+                    });
+                });
+            });
+
+            // Поиск задач
+            document.getElementById('searchProblems').addEventListener('input', function(e) {
+                const searchText = e.target.value.toLowerCase();
+                const problems = document.querySelectorAll('#availableProblems .problem-card');
+                
+                problems.forEach(problem => {
+                    const title = problem.querySelector('.h3').textContent.toLowerCase();
+                    const content = problem.querySelector('.f2').textContent.toLowerCase();
+                    
+                    if (title.includes(searchText) || content.includes(searchText)) {
+                        problem.style.display = '';
+                    } else {
+                        problem.style.display = 'none';
+                    }
+                });
+            });
+
+            // Функция для обновления счетчиков
+            function updateCounters() {
+                const selectedCount = document.querySelectorAll('#selectedProblems .problem-card').length;
+                const availableCount = document.querySelectorAll('#availableProblems .problem-card').length;
+                
+                document.getElementById('selectedCount').textContent = selectedCount;
+                document.getElementById('availableCount').textContent = availableCount;
+            }
+
+            // Функция для обновления сообщений о пустых списках
+            function updateEmptyMessages() {
+                const selectedProblems = document.getElementById('selectedProblems');
+                const availableProblems = document.getElementById('availableProblems');
+                
+                // Проверяем список выбранных задач
+                if (selectedProblems.querySelectorAll('.problem-card').length === 0) {
+                    if (!selectedProblems.querySelector('.color-fg-muted')) {
+                        const emptyMessage = document.createElement('div');
+                        emptyMessage.className = 'p-3 text-center color-fg-muted';
+                        emptyMessage.textContent = 'Задачи пока не добавлены';
+                        selectedProblems.appendChild(emptyMessage);
+                    }
+                } else {
+                    const emptyMessage = selectedProblems.querySelector('.color-fg-muted');
+                    if (emptyMessage) {
+                        emptyMessage.remove();
+                    }
+                }
+                
+                // Проверяем список доступных задач
+                if (availableProblems.querySelectorAll('.problem-card').length === 0) {
+                    if (!availableProblems.querySelector('.color-fg-muted')) {
+                        const emptyMessage = document.createElement('div');
+                        emptyMessage.className = 'p-3 text-center color-fg-muted';
+                        emptyMessage.textContent = 'Нет доступных задач для добавления';
+                        availableProblems.appendChild(emptyMessage);
+                    }
+                } else {
+                    const emptyMessage = availableProblems.querySelector('.color-fg-muted');
+                    if (emptyMessage) {
+                        emptyMessage.remove();
+                    }
+                }
+            }
+
+            // Функция для добавления задачи
+            function addProblemHandler() {
+                const problemId = this.dataset.problemId;
+                const problemElement = this.closest('.problem-card');
+                
+                // Добавляем класс для анимации
+                problemElement.classList.add('moving');
+                
+                fetch('{% url "homework_add_problem" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: `problem_id=${problemId}&homework_id={{ homework.id }}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Перемещаем задачу в список выбранных
+                        const selectedProblems = document.getElementById('selectedProblems');
+                        selectedProblems.appendChild(problemElement);
+                        
+                        // Меняем кнопку
+                        const addButton = this;
+                        addButton.classList.remove('add-problem');
+                        addButton.classList.add('remove-problem', 'btn-octicon-danger');
+                        addButton.innerHTML = '<span class="ti ti-x"></span>';
+                        addButton.addEventListener('click', removeProblemHandler);
+                        
+                        // Удаляем класс анимации
+                        problemElement.classList.remove('moving');
+                        
+                        // Обновляем счетчики и сообщения
+                        updateCounters();
+                        updateEmptyMessages();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    problemElement.classList.remove('moving');
+                });
+            }
+
+            // Функция для удаления задачи
+            function removeProblemHandler() {
+                const problemId = this.dataset.problemId;
+                const problemElement = this.closest('.problem-card');
+                
+                // Добавляем класс для анимации
+                problemElement.classList.add('moving');
+                
+                fetch('{% url "homework_remove_problem" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: `problem_id=${problemId}&homework_id={{ homework.id }}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Перемещаем задачу в список доступных
+                        const availableProblems = document.getElementById('availableProblems');
+                        availableProblems.appendChild(problemElement);
+                        
+                        // Меняем кнопку
+                        const removeButton = this;
+                        removeButton.classList.remove('remove-problem', 'btn-octicon-danger');
+                        removeButton.classList.add('add-problem');
+                        removeButton.innerHTML = '<span class="ti ti-plus"></span>';
+                        removeButton.addEventListener('click', addProblemHandler);
+                        
+                        // Удаляем класс анимации
+                        problemElement.classList.remove('moving');
+                        
+                        // Обновляем счетчики и сообщения
+                        updateCounters();
+                        updateEmptyMessages();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    problemElement.classList.remove('moving');
+                });
+            }
+
+            // Добавляем обработчики для кнопок
+            document.querySelectorAll('.add-problem').forEach(button => {
+                button.addEventListener('click', addProblemHandler);
+            });
+            
+            document.querySelectorAll('.remove-problem').forEach(button => {
+                button.addEventListener('click', removeProblemHandler);
+            });
+        });
+    </script>
+{% endblock %}

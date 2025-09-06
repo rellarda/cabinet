@@ -1,0 +1,47 @@
+{% extends "main.html" %}
+{% block title %}List{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">{% if user.is_tutor %}База знаний{% else %}Материалы{% endif %}</h1>
+            <div class="d-flex flex-items-center">
+                <form class="d-flex mr-2" action="" method="get">
+                    <input type="search" 
+                           name="search" 
+                           class="form-control input-sm" 
+                           placeholder="Поиск..."
+                           value="{{ search_query }}"
+                           aria-label="Поиск">
+                </form>
+                {% if user.is_tutor %}
+                    <a href="{% url 'article_create' %}"
+                       class="btn btn-primary"
+                       type="button">Создать</a>
+                {% endif %}
+            </div>
+        </div>
+        <hr>
+        <ol class="list-style-none h2 text-light p-3">
+            {% for article in articles %}
+                <li class="">
+                    <div class="d-flex flex-justify-between flex-items-center">
+                        <div class="d-flex flex-items-center">
+                            <a href="{% url 'article_detail' article.id %}" class="color-fg-default">{{ article.title }}</a>
+                        </div>
+                        <div class="d-flex flex-items-center">
+                            <span class="text-small color-fg-muted">{{ article.created_at|date:"d.m.Y" }}</span>
+                        </div>
+                    </div>
+                </li>
+            {% empty %}
+                {% if user.is_tutor %}
+                    <p class="p-3 m-3 h2 text-center text-light">чтобы здесь появились материалы, нажмите кнопку "создать"</p>
+                {% endif %}
+                {% if user.is_student %}
+                    <p class="p-3 m-3 h2 text-center text-light">если материалов нет, значит преподаватель их не добавил</p>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </div>
+{% endblock %}

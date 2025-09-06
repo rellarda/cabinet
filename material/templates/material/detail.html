@@ -1,0 +1,27 @@
+{% extends "main.html" %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">{{ article.title }}</h1>
+            <div class="d-flex">
+                {% if user.is_tutor %}
+                    <div class="mx-1">
+                        <a href="{% url 'article_edit' article.id %}"
+                           class="btn btn-primary"
+                           type="button">Изменить</a>
+                        <a href="{% url 'article_delete' article.id %}"
+                           class="btn"
+                           type="button">Удалить</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="rounded-3 my-3">
+            <hr>
+            <div class="p-3">
+                <div class="f3 text-light">{{ article.content|markdownify }}</div>
+            </div>
+        </div>
+    {% endblock %}

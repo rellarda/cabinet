@@ -1,0 +1,620 @@
+{% extends "main.html" %}
+{% block title %}Создание домашки{% endblock %}
+{% block head %}
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/lib/codemirror-github-light-theme.min.css"
+          rel="stylesheet">
+    <style>
+        #code-editor + .CodeMirror {
+            min-height: 200px;
+            height: 300px;
+            width: 100%;
+            border-radius: 10px;
+        }
+        .problem-card {
+            transition: all 0.3s ease;
+        }
+        .problem-card.moving {
+            opacity: 0.5;
+        }
+        .type-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .type-filter {
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: var(--color-bg-subtle);
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--color-fg-muted);
+            transition: all 0.2s ease;
+        }
+        .type-filter:hover {
+            background: var(--color-bg-tertiary);
+        }
+        .type-filter.active {
+            background: var(--color-accent-emphasis);
+            color: var(--color-fg-on-emphasis);
+        }
+        .random-select {
+            border: 1px solid var(--color-border-muted);
+            border-radius: 6px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        .random-select-header {
+            padding: 8px 16px;
+            background: var(--color-bg-subtle);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .random-select-content {
+            padding: 16px;
+            display: none;
+        }
+        .random-select.active .random-select-content {
+            display: block;
+        }
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .type-counter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: var(--color-bg-subtle);
+            font-size: 12px;
+            border: 1px solid var(--color-border-muted);
+            transition: all 0.2s ease;
+        }
+        .type-counter:hover {
+            background: var(--color-bg-tertiary);
+            border-color: var(--color-border-default);
+        }
+        .type-counter label {
+            flex: 1;
+            font-weight: 700;
+            color: var(--color-fg-default);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 13px;
+            padding: 2px 0;
+        }
+        .type-counter label::before {
+            content: attr(for);
+            display: block;
+            font-size: 11px;
+            color: var(--color-fg-muted);
+            margin-bottom: 2px;
+        }
+        .type-counter label::after {
+            content: attr(data-type);
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--color-accent-fg);
+            background: var(--color-accent-subtle);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 2px;
+        }
+        .type-counter .counter-value {
+            min-width: 28px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--color-fg-default);
+            background: var(--color-bg-default);
+            border: 1px solid var(--color-border-default);
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+        .type-counter .counter-buttons {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .type-counter .btn-counter {
+            padding: 2px 6px;
+            font-size: 12px;
+            line-height: 1;
+            border-radius: 4px;
+            background: var(--color-bg-default);
+            border: 1px solid var(--color-border-default);
+            color: var(--color-fg-default);
+            transition: all 0.2s ease;
+        }
+        .type-counter .btn-counter:hover {
+            background: var(--color-accent-subtle);
+            border-color: var(--color-accent-muted);
+            color: var(--color-accent-fg);
+        }
+        .type-counter .available-count {
+            font-size: 11px;
+            color: var(--color-fg-muted);
+            margin-left: 4px;
+            padding: 2px 6px;
+            background: var(--color-bg-default);
+            border-radius: 4px;
+            border: 1px solid var(--color-border-muted);
+        }
+        .random-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+    </style>
+{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <form method="POST">
+        {% csrf_token %}
+        <div class="m-5 color-bg-default">
+            <div class="d-flex flex-items-center flex-justify-between">
+                <h1>Новая домашняя работа</h1>
+                <div>
+                    <button class="btn btn-primary mx-1" type="submit">Сохранить</button>
+                </div>
+            </div>
+            <hr>
+            <div class="text-bold f3 mb-3">
+                <p>Название:</p>
+                <div>{{ form.title }}</div>
+            </div>
+            <div class="f3 mb-3">
+                <p class="text-bold">Описание:</p>
+                <div class="mb-3 border rounded-2">{{ form.description }}</div>
+            </div>
+
+            <!-- Случайный выбор по типам -->
+            <div class="random-select">
+                <div class="random-select-header" onclick="toggleRandomSelect()">
+                    <span class="text-bold">Случайный выбор задач по типам</span>
+                    <span class="ti ti-chevron-down"></span>
+                </div>
+                <div class="random-select-content">
+                    <!-- Сетка счетчиков -->
+                    <div class="type-grid">
+                        {% for type in problem_types %}
+                        <div class="type-counter" data-type="{{ type }}">
+                            <label>{{ type }}</label>
+                            <div class="counter-buttons">
+                                <button type="button" 
+                                        class="btn btn-counter btn-outline" 
+                                        onclick="decrementCounter('{{ type }}')">
+                                    <span class="ti ti-minus"></span>
+                                </button>
+                                <span class="counter-value" id="counter-{{ type }}">0</span>
+                                <button type="button" 
+                                        class="btn btn-counter btn-outline" 
+                                        onclick="incrementCounter('{{ type }}')">
+                                    <span class="ti ti-plus"></span>
+                                </button>
+                            </div>
+                            <span class="available-count">
+                                <span class="type-count" data-type="{{ type }}">0</span>
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="random-buttons">
+                        <button type="button" 
+                                class="btn btn-outline" 
+                                id="addRandomByType">
+                            Добавить выбранные
+                        </button>
+                        <button type="button" 
+                                class="btn btn-outline" 
+                                id="clearCounters">
+                            Очистить счетчики
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Выбранные задачи -->
+            <div class="mb-6">
+                <h2 class="h2 mb-3">Выбранные задачи 
+                    <span class="Counter" id="selectedCount">0</span>
+                </h2>
+                <div class="border color-border-muted rounded-2" id="selectedProblems">
+                    <div class="p-3 text-center color-fg-muted">
+                        Задачи пока не добавлены
+                    </div>
+                </div>
+            </div>
+
+            <!-- Доступные задачи -->
+            <div>
+                <div class="d-flex flex-items-center flex-justify-between mb-3">
+                    <h2 class="h2 mb-0">Доступные задачи 
+                        <span class="Counter" id="availableCount">{{ available_problems|length }}</span>
+                    </h2>
+                </div>
+                
+                <!-- Фильтры задач -->
+                <div class="mb-3">
+                    <!-- Фильтры по типам -->
+                    <div class="type-filters">
+                        <div class="type-filter active" data-filter="all">Все</div>
+                        {% for type in problem_types %}
+                        <div class="type-filter" data-filter="{{ type }}">{{ type }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Поиск задач -->
+                <div class="mb-3">
+                    <input type="text" 
+                           class="form-control input-lg width-full"
+                           id="searchProblems" 
+                           placeholder="Поиск задач..."
+                           autocomplete="off">
+                </div>
+
+                <div class="border color-border-muted rounded-2" id="availableProblems">
+                    {% for problem in available_problems %}
+                        <div class="p-3 problem-card {% if not forloop.last %}border-bottom{% endif %}" 
+                             data-problem-id="{{ problem.id }}"
+                             data-problem-type="{{ problem.type }}">
+                            <div class="d-flex flex-justify-between flex-items-start">
+                                <div class="flex-auto">
+                                    <div class="d-flex flex-items-center">
+                                        <a href="{% url 'article_detail' problem.id %}"
+                                           class="Link--primary h3 mb-1">
+                                            {{ problem.type }}.{{ problem.id }}
+                                        </a>
+                                    </div>
+                                    <p class="f2 text-light">{{ problem.content|markdownify }}</p>
+                                </div>
+                                <div class="ml-3">
+                                    <button type="button" 
+                                            class="btn btn-octicon add-problem"
+                                            data-problem-id="{{ problem.id }}">
+                                        <span class="ti ti-plus"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="p-3 text-center color-fg-muted">
+                            Нет доступных задач для добавления
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}
+{% block scripts %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/markdown/markdown.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/index.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const editor = CodeMirror.fromTextArea(
+                document.getElementById('code-editor'),
+                {
+                    lineNumbers: true,
+                    mode: 'markdown',
+                    theme: 'github-light',
+                    indentUnit: 4,
+                    autofocus: true,
+                    lineWrapping: true,
+                }
+            );
+
+            // Функции для работы со счетчиками
+            window.incrementCounter = function(type) {
+                const counter = document.getElementById(`counter-${type}`);
+                const available = parseInt(document.querySelector(`.type-count[data-type="${type}"]`).textContent);
+                const currentValue = parseInt(counter.textContent);
+                
+                if (currentValue < available) {
+                    counter.textContent = currentValue + 1;
+                }
+            };
+
+            window.decrementCounter = function(type) {
+                const counter = document.getElementById(`counter-${type}`);
+                const currentValue = parseInt(counter.textContent);
+                
+                if (currentValue > 0) {
+                    counter.textContent = currentValue - 1;
+                }
+            };
+
+            // Обработка кликов по фильтрам
+            document.querySelectorAll('.type-filter').forEach(filter => {
+                filter.addEventListener('click', function() {
+                    // Убираем активный класс у всех фильтров
+                    document.querySelectorAll('.type-filter').forEach(f => {
+                        f.classList.remove('active');
+                    });
+                    
+                    // Добавляем активный класс текущему фильтру
+                    this.classList.add('active');
+                    
+                    const selectedType = this.dataset.filter;
+                    const problems = document.querySelectorAll('#availableProblems .problem-card');
+                    
+                    problems.forEach(problem => {
+                        if (selectedType === 'all' || problem.dataset.problemType === selectedType) {
+                            problem.style.display = '';
+                        } else {
+                            problem.style.display = 'none';
+                        }
+                    });
+                });
+            });
+
+            // Поиск задач
+            document.getElementById('searchProblems').addEventListener('input', function(e) {
+                const searchText = e.target.value.toLowerCase();
+                const problems = document.querySelectorAll('#availableProblems .problem-card');
+                
+                problems.forEach(problem => {
+                    const title = problem.querySelector('.h3').textContent.toLowerCase();
+                    const content = problem.querySelector('.f2').textContent.toLowerCase();
+                    
+                    if (title.includes(searchText) || content.includes(searchText)) {
+                        problem.style.display = '';
+                    } else {
+                        problem.style.display = 'none';
+                    }
+                });
+            });
+
+            // Функция для обновления счетчиков
+            function updateCounters() {
+                const selectedCount = document.querySelectorAll('#selectedProblems .problem-card').length;
+                const availableCount = document.querySelectorAll('#availableProblems .problem-card').length;
+                
+                document.getElementById('selectedCount').textContent = selectedCount;
+                document.getElementById('availableCount').textContent = availableCount;
+            }
+
+            // Функция для обновления сообщений о пустых списках
+            function updateEmptyMessages() {
+                const selectedProblems = document.getElementById('selectedProblems');
+                const availableProblems = document.getElementById('availableProblems');
+                
+                // Проверяем список выбранных задач
+                if (selectedProblems.querySelectorAll('.problem-card').length === 0) {
+                    if (!selectedProblems.querySelector('.color-fg-muted')) {
+                        const emptyMessage = document.createElement('div');
+                        emptyMessage.className = 'p-3 text-center color-fg-muted';
+                        emptyMessage.textContent = 'Задачи пока не добавлены';
+                        selectedProblems.appendChild(emptyMessage);
+                    }
+                } else {
+                    const emptyMessage = selectedProblems.querySelector('.color-fg-muted');
+                    if (emptyMessage) {
+                        emptyMessage.remove();
+                    }
+                }
+                
+                // Проверяем список доступных задач
+                if (availableProblems.querySelectorAll('.problem-card').length === 0) {
+                    if (!availableProblems.querySelector('.color-fg-muted')) {
+                        const emptyMessage = document.createElement('div');
+                        emptyMessage.className = 'p-3 text-center color-fg-muted';
+                        emptyMessage.textContent = 'Нет доступных задач для добавления';
+                        availableProblems.appendChild(emptyMessage);
+                    }
+                } else {
+                    const emptyMessage = availableProblems.querySelector('.color-fg-muted');
+                    if (emptyMessage) {
+                        emptyMessage.remove();
+                    }
+                }
+            }
+
+            // Функция для добавления задачи
+            function addProblemHandler() {
+                const problemId = this.dataset.problemId;
+                const problemElement = this.closest('.problem-card');
+                
+                // Добавляем класс для анимации
+                problemElement.classList.add('moving');
+                
+                // Перемещаем задачу в список выбранных
+                const selectedProblems = document.getElementById('selectedProblems');
+                selectedProblems.appendChild(problemElement);
+                
+                // Меняем кнопку
+                const addButton = this;
+                addButton.classList.remove('add-problem');
+                addButton.classList.add('remove-problem', 'btn-octicon-danger');
+                addButton.innerHTML = '<span class="ti ti-x"></span>';
+                addButton.removeEventListener('click', addProblemHandler);
+                addButton.addEventListener('click', removeProblemHandler);
+                
+                // Удаляем класс анимации
+                problemElement.classList.remove('moving');
+                
+                // Обновляем счетчики и сообщения
+                updateCounters();
+                updateEmptyMessages();
+            }
+
+            // Функция для удаления задачи
+            function removeProblemHandler() {
+                const problemId = this.dataset.problemId;
+                const problemElement = this.closest('.problem-card');
+                
+                // Добавляем класс для анимации
+                problemElement.classList.add('moving');
+                
+                // Перемещаем задачу в список доступных
+                const availableProblems = document.getElementById('availableProblems');
+                availableProblems.appendChild(problemElement);
+                
+                // Меняем кнопку
+                const removeButton = this;
+                removeButton.classList.remove('remove-problem', 'btn-octicon-danger');
+                removeButton.classList.add('add-problem');
+                removeButton.innerHTML = '<span class="ti ti-plus"></span>';
+                removeButton.removeEventListener('click', removeProblemHandler);
+                removeButton.addEventListener('click', addProblemHandler);
+                
+                // Удаляем класс анимации
+                problemElement.classList.remove('moving');
+                
+                // Обновляем счетчики и сообщения
+                updateCounters();
+                updateEmptyMessages();
+            }
+
+            // Добавляем обработчики для кнопок
+            document.querySelectorAll('.add-problem').forEach(button => {
+                button.addEventListener('click', addProblemHandler);
+            });
+            
+            document.querySelectorAll('.remove-problem').forEach(button => {
+                button.addEventListener('click', removeProblemHandler);
+            });
+
+            // Обработчик отправки формы
+            document.querySelector('form').addEventListener('submit', function(e) {
+                // Проверяем, что у формы есть все необходимые поля
+                const title = this.querySelector('[name="title"]').value;
+                
+                if (!title) {
+                    e.preventDefault();
+                    alert('Пожалуйста, введите название домашней работы');
+                    return;
+                }
+
+                // Проверяем, что есть выбранные задачи
+                const selectedProblems = document.querySelectorAll('#selectedProblems .problem-card');
+                if (selectedProblems.length === 0) {
+                    e.preventDefault();
+                    alert('Пожалуйста, выберите хотя бы одну задачу');
+                    return;
+                }
+                
+                // Собираем ID выбранных задач
+                const problemIds = Array.from(selectedProblems).map(problem => problem.dataset.problemId);
+                console.log('Selected problem IDs:', problemIds);
+                
+                // Добавляем скрытое поле с ID задач
+                const problemsField = document.createElement('input');
+                problemsField.type = 'hidden';
+                problemsField.name = 'problem_ids';
+                problemsField.value = problemIds.join(',');
+                this.appendChild(problemsField);
+                
+                // Выводим все данные формы перед отправкой
+                const formData = new FormData(this);
+                console.log('Form data before submission:');
+                for (let [key, value] of formData.entries()) {
+                    console.log(key + ': ' + value);
+                }
+            });
+
+            // Функция для переключения меню случайного выбора
+            window.toggleRandomSelect = function() {
+                const randomSelect = document.querySelector('.random-select');
+                randomSelect.classList.toggle('active');
+                const icon = randomSelect.querySelector('.ti-chevron-down');
+                icon.style.transform = randomSelect.classList.contains('active') ? 'rotate(180deg)' : '';
+            };
+
+            // Обновляем счетчики доступных задач по типам
+            function updateTypeCounters() {
+                const problems = document.querySelectorAll('#availableProblems .problem-card');
+                const typeCounts = {};
+                
+                problems.forEach(problem => {
+                    const type = problem.dataset.problemType;
+                    typeCounts[type] = (typeCounts[type] || 0) + 1;
+                });
+                
+                Object.entries(typeCounts).forEach(([type, count]) => {
+                    const counter = document.querySelector(`.type-count[data-type="${type}"]`);
+                    if (counter) {
+                        counter.textContent = count;
+                    }
+                });
+            }
+
+            // Очистка счетчиков
+            document.getElementById('clearCounters').addEventListener('click', function() {
+                document.querySelectorAll('.counter-value').forEach(counter => {
+                    counter.textContent = '0';
+                });
+            });
+
+            // Добавление задач по типам
+            document.getElementById('addRandomByType').addEventListener('click', function() {
+                const typeCounters = document.querySelectorAll('.counter-value');
+                let hasErrors = false;
+                
+                // Проверяем все значения счетчиков
+                typeCounters.forEach(counter => {
+                    const type = counter.id.replace('counter-', '');
+                    const count = parseInt(counter.textContent);
+                    const available = parseInt(document.querySelector(`.type-count[data-type="${type}"]`).textContent);
+                    
+                    if (count > available) {
+                        alert(`Для типа ${type} доступно только ${available} задач`);
+                        hasErrors = true;
+                    }
+                });
+                
+                if (hasErrors) return;
+                
+                // Добавляем задачи для каждого типа
+                typeCounters.forEach(counter => {
+                    const type = counter.id.replace('counter-', '');
+                    const count = parseInt(counter.textContent);
+                    
+                    if (count > 0) {
+                        // Получаем все доступные задачи этого типа
+                        const availableProblems = Array.from(
+                            document.querySelectorAll(`#availableProblems .problem-card[data-problem-type="${type}"]`)
+                        );
+                        
+                        // Перемешиваем
+                        for (let i = availableProblems.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [availableProblems[i], availableProblems[j]] = [availableProblems[j], availableProblems[i]];
+                        }
+                        
+                        // Берем нужное количество
+                        const selectedProblems = availableProblems.slice(0, count);
+                        
+                        // Добавляем каждую задачу
+                        selectedProblems.forEach(problem => {
+                            const addButton = problem.querySelector('.add-problem');
+                            if (addButton) {
+                                addButton.click();
+                            }
+                        });
+                    }
+                });
+                
+                // Очищаем счетчики после добавления
+                this.previousElementSibling.click();
+            });
+
+            // Инициализируем счетчики по типам
+            updateTypeCounters();
+        });
+    </script>
+{% endblock %}

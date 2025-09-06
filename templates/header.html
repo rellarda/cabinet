@@ -1,0 +1,84 @@
+<header class="Header border-bottom color-bg-default">
+    <div class="d-flex flex-items-center pl-3">
+        {% if user.is_student %}
+            <span class="ti ti-code text-bold f1 mr-2 color-fg-default"></span>
+            <div class="header-nav d-flex flex-items-center">
+                <details class="details-reset">
+                    <summary class="no-underline text-bold color-fg-default f1 d-flex flex-items-center" aria-haspopup="true">
+                        Кабинет
+                        <span class="ti ti-chevron-right ml-2"></span>
+                    </summary>
+                </details>
+                <div class="courses-list">
+                    {% for course in request.user.student_courses.all %}
+                        <a class="course-item color-fg-default f2 ml-4"
+                           role="menuitem"
+                           href="{% url 'set_course' course.id %}?next={{ request.path }}"
+                           {% if request.session.current_course_id == course.id %}aria-current="page"{% endif %}>
+                            {{ course.title }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="d-flex flex-items-center">
+                <span class="ti ti-code text-bold f1 mr-2 color-fg-default"></span>
+                <a href="{% url 'home' %}" class="m-0 f1 no-underline text-bold color-fg-default">Кабинет</a>
+            </div>
+        {% endif %}
+    </div>
+</header>
+
+<style>
+/* Стили для деталей */
+details {
+    position: relative;
+}
+
+details > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+details > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Стили для списка курсов */
+.header-nav {
+    position: relative;
+}
+
+.courses-list {
+    display: none;
+    white-space: nowrap;
+    align-items: center;
+}
+
+details[open] ~ .courses-list {
+    display: inline-flex;
+}
+
+.course-item {
+    text-decoration: none;
+    padding: 4px 8px;
+    line-height: 1.2;
+}
+
+.course-item:hover {
+    text-decoration: underline;
+}
+
+.course-item[aria-current="page"] {
+    font-weight: 600;
+}
+
+/* Стили для стрелки */
+.ti-chevron-right {
+    transition: transform 0.2s;
+}
+
+details[open] .ti-chevron-right {
+    transform: rotate(180deg);
+}
+</style>

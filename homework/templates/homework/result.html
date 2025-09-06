@@ -1,0 +1,83 @@
+{% extends "main.html" %}
+{% block title %}{{ homework.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-end">
+            <h1 class="h1">{{ homework.title }}</h1>
+            <div class="d-flex">
+                <div class="mx-1">
+                    <a href="{% url 'homework_attempts' homework.id %}" 
+                       class="btn mr-2" 
+                       type="button">История попыток</a>
+                    {% if request.user.is_student %}
+                    <a href="{% url 'homework_detail' homework.id %}" 
+                       class="btn btn-primary" 
+                       type="button">Перерешать</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="">
+            <div class="f2 text-center text-light">{{ homework.description|markdownify }}</div>
+            
+            <!-- Статистика последней попытки -->
+            <div class="Box my-3">
+                <div class="Box-row d-flex flex-justify-between">
+                    <div class="d-flex flex-items-center">
+                        <div class="text-bold mr-3">Попытка {{ attempt.attempt_number }}</div>
+                        <div>Решено {{ attempt.solved_problems }}/{{ result.total_problems }}</div>
+                    </div>
+                    <div class="d-flex flex-items-center">
+                        {% if result.completed_at %}
+                            <div class="mr-3">Время выполнения: {{ result.get_completion_time }}</div>
+                        {% endif %}
+                        <div class="{% if attempt.score >= 70 %}color-fg-success{% elif attempt.score >= 40 %}color-fg-warning{% else %}color-fg-danger{% endif %}">
+                            {{ attempt.score|floatformat:1 }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% for answer in answers %}
+                <div class="my-3">
+                    <div class="p-3 {% if answer.is_correct %}color-bg-success-subtle{% endif %}">
+                        <div class="d-flex flex-items-center">
+                            <div class="d-flex flex-items-center">
+                                <a href="{% url 'problem_detail' answer.problem.id %}" 
+                                   class="h3 color-fg-default">{{ answer.problem.type }}.{{ answer.problem.id }}</a>
+                                {% if answer.is_correct %}
+                                    <span class="ml-2 color-fg-success">✓</span>
+                                {% else %}
+                                    <span class="ml-2 color-fg-danger">✗</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="f3 text-light mt-2">{{ answer.problem.content|markdownify }}</div>
+                    </div>
+                    
+                    <!-- Блок ответа -->
+                    <div class="d-flex flex-justify-between flex-items-center mx-3">
+                        <div class="d-flex flex-column" style="width: 100%;">
+                            <div class="f4 mb-1">{% if request.user.is_tutor %}Ответ ученика{% else %}Ваш ответ{% endif %}: {{ answer.answer }}</div>
+                            {% if not answer.is_correct and answer.problem.answer %}
+                                <div class="f4 color-fg-danger">Правильный ответ: {{ answer.problem.answer }}</div>
+                            {% endif %}
+                        </div>
+                        {% if answer.problem.attachment %}
+                            <div class="ml-3">
+                                <a href="{{ answer.problem.attachment.url }}" 
+                                   target="_blank"
+                                   class="h1 no-underline">
+                                    <span class="ti ti-file no-underline color-fg-default"></span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <hr style="width: 450px; margin: 0 auto;">
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

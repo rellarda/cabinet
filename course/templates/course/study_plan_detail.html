@@ -1,0 +1,31 @@
+{% extends "main.html" %}
+{% block title %}Учебный план - {{ course.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Учебный план</h1>
+            {% if user == course.tutor %}
+                <div class="d-flex">
+                    <div class="mx-1">
+                        <a href="{% url 'study_plan_edit' course.id %}"
+                           class="btn btn-primary"
+                           type="button">Изменить</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <hr>
+        <div class="f2 text-light">
+            {% if course.study_plan %}
+                {{ course.study_plan|markdownify }}
+            {% else %}
+                {% if user == course.tutor %}
+                    <p class="text-center">учебный план пока не создан, нажмите кнопку "Изменить", чтобы добавить его</p>
+                {% else %}
+                    <p class="text-center">учебный план пока не создан</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %} 

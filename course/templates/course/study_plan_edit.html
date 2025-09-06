@@ -1,0 +1,52 @@
+{% extends "main.html" %}
+{% block title %}Редактирование учебного плана - {{ course.title }}{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/github-light.min.css">
+    <style>
+        #code-editor + .CodeMirror {
+            min-height: 400px;
+            height: 500px;
+            width: 100%;
+            border-radius: 10px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="m-5 color-bg-default">
+            <div class="d-flex flex-justify-between flex-items-center">
+                <h1 class="h1">Редактирование учебного плана</h1>
+                <div class="d-flex">
+                    <button type="submit" class="btn btn-primary mx-1">Сохранить</button>
+                    <a href="{% url 'study_plan_detail' course.id %}" class="btn mx-1">Отмена</a>
+                </div>
+            </div>
+            <hr>
+            <div class="mb-3 border rounded-2">{{ form.study_plan }}</div>
+        </div>
+    </form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/markdown/markdown.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const editor = CodeMirror.fromTextArea(
+                document.getElementById('code-editor'),
+                {
+                    lineNumbers: true,
+                    mode: 'markdown',
+                    theme: 'github-light',
+                    indentUnit: 4,
+                    autofocus: true,
+                    lineWrapping: true,
+                }
+            );
+        });
+    </script>
+{% endblock %} 

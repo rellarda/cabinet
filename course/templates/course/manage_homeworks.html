@@ -1,0 +1,115 @@
+{% extends "main.html" %}
+{% block title %}Управление домашними заданиями{% endblock %}
+{% block content %}
+    <div class="dashboard m-5">
+        <!-- Заголовок -->
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Домашние работы</h1>
+        </div>
+        <hr>
+
+        <!-- Текущие домашние задания курса -->
+        <div class="mb-6">
+            <h2 class="h2 mb-3">Добавленные работы 
+                <span class="Counter">{{ course_homeworks|length }}</span>
+            </h2>
+
+            <div class="border color-border-muted rounded-2">
+                {% for homework in course_homeworks %}
+                    <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="d-flex flex-justify-between flex-items-start">
+                            <div class="flex-auto">
+                                <div class="d-flex flex-items-center">
+                                    <a href="{% url 'homework_detail' homework.id %}" 
+                                       class="Link--primary h3 mb-1">
+                                        {{ homework.title }}
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-items-center">
+                                <a href="{% url 'homework_results' homework.id %}" 
+                                   class="Link--secondary mr-2">
+                                    Результаты
+                                </a>
+                                <form method="post" action="{% url 'course_remove_homework' course.id homework.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-octicon btn-octicon-danger">
+                                        <span class="ti ti-x"></span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="p-3 text-center color-fg-muted">
+                        Домашние работы пока не добавлены
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Доступные домашние задания -->
+        <div>
+            <div class="d-flex flex-items-center flex-justify-between mb-3">
+                <h2 class="h2 mb-0">Доступные работы 
+                    <span class="Counter">{{ available_homeworks|length }}</span>
+                </h2>
+            </div>
+            
+            <!-- Поиск -->
+            <div class="mb-3">
+                <input type="text" 
+                       class="form-control input-lg width-full"
+                       id="searchHomeworks" 
+                       placeholder="Поиск заданий..."
+                       autocomplete="off">
+            </div>
+
+            <div class="border color-border-muted rounded-2" id="availableHomeworks">
+                {% for homework in available_homeworks %}
+                    <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="d-flex flex-justify-between flex-items-start">
+                            <div class="flex-auto">
+                                <div class="d-flex flex-items-center">
+                                    <a href="{% url 'homework_detail' homework.id %}" 
+                                       class="Link--primary h3 mb-1">
+                                        {{ homework.title }}
+                                    </a>
+                                </div>
+                            </div>
+                            <form method="post" class="ml-3" action="{% url 'course_add_homework' course.id homework.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-octicon">
+                                    <span class="ti ti-plus"></span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="p-3 text-center color-fg-muted">
+                        Нет доступных заданий для добавления
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript для мгновенного поиска -->
+    <script>
+        document.getElementById('searchHomeworks').addEventListener('input', function(e) {
+            const searchText = e.target.value.toLowerCase();
+            const homeworks = document.querySelectorAll('#availableHomeworks .p-3');
+            
+            homeworks.forEach(homework => {
+                const title = homework.querySelector('.h3').textContent.toLowerCase();
+                const description = homework.querySelector('.color-fg-muted')?.textContent.toLowerCase() || '';
+                
+                if (title.includes(searchText) || description.includes(searchText)) {
+                    homework.style.display = '';
+                } else {
+                    homework.style.display = 'none';
+                }
+            });
+        });
+    </script>
+{% endblock %} 

@@ -1,0 +1,74 @@
+{% extends "main.html" %}
+{% block title %}Создание задачи{% endblock %}
+{% block head %}
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+    <!-- В блоке head -->
+    <script src=" https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/index.min.js "></script>
+    <link href=" https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/lib/codemirror-github-light-theme.min.css "
+          rel="stylesheet">
+    <style>
+    #code-editor + .CodeMirror {
+        min-height: 400px; /* Минимальная высота */
+        height: 500px; /* Стандартная высота */
+        width: 100%;
+        border-radius: 10px;
+    }
+    </style>
+{% endblock %}
+{% block content %}
+    <form method="POST" enctype="multipart/form-data">
+        <div class="m-5 color-bg-default">
+            <div class="d-flex flex-items-center flex-justify-between">
+                <h1 class="">Новая задача</h1>
+                <div>
+                    <button class="btn btn-primary mx-1" type="submit">Сохранить</button>
+                    <a href="{% url 'problem_list' %}" class="btn mx-1" type="button">Назад</a>
+                </div>
+            </div>
+            <hr>
+            {% csrf_token %}
+            <div class="d-flex flex-items-center flex-justify-between text-bold f3 mb-3">
+                    <div class="">
+                        <p class="">Название:</p>
+                        <div class="">{{ form.title }}</div>
+                    </div>
+                    <div class="">
+                        <p class="">Прототип:</p>
+                        <div class="">{{ form.type }}</div>
+                    </div>
+            </div>
+            <div class="mb-3 border rounded-2">{{ form.content }}</div>
+            <div class="d-flex flex-items-center flex-justify-between text-bold f3">
+                    <div class="">
+                        <p class="">Файл:</p>
+                        <div class="">{{ form.attachment }}</div>
+                    </div>
+                    <div class="">
+                        <p class="">Ответ:</p>
+                        <div class="">{{ form.answer }}</div>
+                    </div>
+            </div>
+        </form>
+    {% endblock %}
+    {% block scripts %}
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/markdown/markdown.min.js"></script>
+        <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editor = CodeMirror.fromTextArea(
+        document.getElementById('code-editor'),
+        {
+            lineNumbers: true,
+            mode: 'markdown',
+            theme: 'github-light',
+            indentUnit: 4,
+            autofocus: true,
+            lineWrapping: true,
+        }
+    );
+});
+        </script>
+    {% endblock %}

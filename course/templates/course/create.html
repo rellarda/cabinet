@@ -1,0 +1,59 @@
+{% extends "main.html" %}
+{% block title %}Создание курса{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/lib/codemirror-github-light-theme.min.css" rel="stylesheet">
+    <style>
+        #code-editor + .CodeMirror {
+            min-height: 400px;
+            height: 500px;
+            width: 100%;
+            border-radius: 10px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <form method="POST">
+        {% csrf_token %}
+        <div class="m-5 color-bg-default">
+            <div class="d-flex flex-items-center flex-justify-between">
+                <h1>Новый курс</h1>
+                <div>
+                    <button class="btn btn-primary mx-1" type="submit">Сохранить</button>
+                    <a href="{% url 'course_list' %}" class="btn mx-1" type="button">Назад</a>
+                </div>
+            </div>
+            <hr>
+            <div class="d-flex flex-items-center flex-justify-between text-bold f3 mb-3">
+                <div>
+                    <p>Название:</p>
+                    <div>{{ form.title }}</div>
+                </div>
+            </div>
+            <div class="mb-3 border rounded-2">{{ form.description }}</div>
+        </div> <!-- Закрывающий тег для m-5 color-bg-default -->
+    </form> <!-- Закрывающий тег формы -->
+{% endblock %}
+
+{% block scripts %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/markdown/markdown.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror-github-dark@0.4.1/index.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const editor = CodeMirror.fromTextArea(
+                document.getElementById('code-editor'),
+                {
+                    lineNumbers: true,
+                    mode: 'markdown',
+                    theme: 'github-light',
+                    indentUnit: 4,
+                    autofocus: true,
+                    lineWrapping: true,
+                }
+            );
+        });
+    </script>
+{% endblock %}

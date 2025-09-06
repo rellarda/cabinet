@@ -1,0 +1,41 @@
+{% extends "main.html" %}
+{% block title %}{{ problem.title }}{% endblock %}
+{% block content %}
+    {% load markdownify %}
+    <div class="dashboard m-5">
+        <div class="d-flex flex-justify-between flex-items-center">
+            <h1 class="h1">Задача</h1>
+            <div class="d-flex">
+                {% if user.is_tutor %}
+                    <div class="mx-1">
+                        <a href="{% url 'problem_edit' problem.id %}"
+                           class="btn btn-primary"
+                           type="button">Изменить</a>
+                        <a href="{% url 'problem_delete' problem.id %}"
+                           class="btn"
+                           type="button">Удалить</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="rounded-3 my-3">
+            <hr>
+            <div class="p-3">
+                <a href="{% url 'problem_detail' problem.id %}"
+                   class="h3 pb-3 color-fg-default">{{ problem.type }}.{{ problem.id }}</a>
+                <div class="f3 text-light">{{ problem.content|markdownify }}</div>
+            </div>
+            <div class="d-flex flex-justify-between flex-items-center mx-3">
+                {% if problem.answer %}<div class="f4 text-bold">Ответ: {{ problem.answer }}</div>{% endif %}
+                {% if problem.attachment %}
+                    <div class="">
+                        <a href="{{ problem.attachment.url }}"
+                           target="_blank"
+                           class="h1 no-underline">
+                            <span class="ti ti-file no-underline color-fg-default"></span>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endblock %}
